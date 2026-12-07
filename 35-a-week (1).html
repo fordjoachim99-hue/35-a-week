@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$35 a Week</title>
+<meta name="description" content="A grocery budget simulation game. Shop for a family of four on a tiny weekly budget with one working burner, then live through the week.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141312);--ink:light-dark(#1c1b1a,#f2efe8);--mute:light-dark(#5d5a55,#b3ada3);--tag:light-dark(#ffd23f,#3a3110);--tagink:light-dark(#1c1b1a,#ffe58a);--red:light-dark(#d93a26,#ff6b55);--card:light-dark(#f6f4ef,#1f1d1b);--line:light-dark(#dcd7cc,#38342f);--paper:light-dark(#fffefa,#22201d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.mono{font-family:"Courier Prime",ui-monospace,monospace}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);padding:8px 16px;font-weight:600}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button.go{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--tag);color:var(--tagink)}
+.top .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+.top h1{font-size:clamp(36px,6vw,52px);font-weight:800}
+.top p{max-width:58ch;margin:12px 0 0}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.modes button{border-color:currentColor;background:transparent;color:inherit}
+.modes button[aria-pressed=true]{background:var(--tagink);color:var(--tag)}
+.stove{width:100%;max-width:340px;justify-self:end}
+.flame{transform-origin:center;animation:fl 1.6s ease-in-out infinite alternate}
+@keyframes fl{to{transform:scale(1.08);opacity:.85}}
+@media(max-width:760px){.top .wrap{grid-template-columns:1fr}.stove{justify-self:start;max-width:260px}}
+</style>
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <h1><span id="hBudget">$35</span> a week. Four people. One burner.</h1>
+      <p>Two adults, two kids. School feeds the kids breakfast and lunch on weekdays. Everything else is on you: <strong>64 meal portions</strong> for the week. Your stove has one working burner, and after work you get about 45 minutes of it. Weekends, a bit more. You have a microwave and a fridge.</p>
+      <div class="modes" role="group" aria-label="Weekly budget">
+        <button data-b="35" aria-pressed="true">$35 · the brief</button>
+        <button data-b="80" aria-pressed="false">$80 · avg SNAP household</button>
+        <button data-b="236" aria-pressed="false">$236 · SNAP max for 4</button>
+      </div>
+    </div>
+    <svg class="stove" viewBox="0 0 300 240" role="img" aria-label="A four burner stove with only one burner lit">
+      <rect x="10" y="40" width="280" height="190" rx="14" fill="#2b2926"/>
+      <rect x="10" y="40" width="280" height="22" rx="10" fill="#3b3834"/>
+      <g fill="none" stroke="#55514b" stroke-width="6">
+        <circle cx="85" cy="110" r="36"/><circle cx="215" cy="110" r="36"/><circle cx="215" cy="185" r="30"/>
+      </g>
+      <g stroke="#8a857c" stroke-width="3"><path d="M60 85l50 50M110 85l-50 50M190 85l50 50M240 85l-50 50M193 163l44 44M237 163l-44 44"/></g>
+      <circle cx="85" cy="185" r="30" fill="none" stroke="#55514b" stroke-width="6"/>
+      <g class="flame"><circle cx="85" cy="185" r="22" fill="none" stroke="#4fa3ff" stroke-width="5"/><circle cx="85" cy="185" r="13" fill="none" stroke="#9fd0ff" stroke-width="3"/></g>
+      <rect x="40" y="10" width="220" height="30" rx="6" fill="#d93a26"/>
+      <text x="150" y="31" text-anchor="middle" font-family="Courier Prime,monospace" font-size="16" fill="#fff" id="svgDay">SHOPPING DAY</text>
+    </svg>
+  </div>
+</header>
+
+<style>
+.shop .wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.item h3{font-size:16px;font-weight:600;line-height:1.25}
+.item .price{font-size:20px;font-weight:700}
+.tags{display:flex;flex-wrap:wrap;gap:4px;font-size:13px}
+.tags span{border:1px solid var(--line);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.tags .pr{border-color:#3f9a4a}.tags .pt{border-color:#4f7bd9}.tags .x{border-color:var(--red)}.tags .sp{border-style:dashed}
+.qty{display:flex;align-items:center;gap:10px;margin-top:auto}
+.qty button{width:44px;padding:0;font-size:20px}
+.qty b{min-width:2ch;text-align:center;font-size:18px}
+.receipt{background:var(--paper);border:1px solid var(--line);padding:18px 18px 24px;position:sticky;top:12px;box-shadow:0 8px 24px rgba(0,0,0,.08);font-family:"Courier Prime",monospace;font-size:15px;
+  mask:linear-gradient(#000 calc(100% - 10px),transparent 0),conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50% 100%/14px 10px repeat-x}
+.receipt h2{font-family:inherit;font-size:20px;text-align:center;margin-bottom:10px}
+.rl{display:flex;justify-content:space-between;gap:8px}
+.rl span:last-child{white-space:nowrap}
+.rule{border-top:2px dashed var(--line);margin:10px 0}
+.big{font-size:28px;font-weight:700}
+.neg{color:var(--red)}
+.meter{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.meter i{display:block;height:100%;background:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+@media(max-width:760px){.shop .wrap{grid-template-columns:1fr}.receipt{position:static}}
+</style>
+<main>
+<section class="band shop" id="shop">
+  <div class="wrap">
+    <div>
+      <h2 style="font-size:32px;margin-bottom:6px">Shop for the week</h2>
+      <p class="note" style="margin:0 0 16px">Tags: <b>min</b> = burner minutes to cook 4 portions. Produce, protein, processed and spoil dates matter later. Prices are rough 2026 US supermarket estimates.</p>
+      <div class="shelf" id="shelf"></div>
+    </div>
+    <aside class="receipt" aria-live="polite" id="rcpt"></aside>
+  </div>
+</section>
+
+<style>
+.week .wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+.days{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.days span{padding:6px 12px;border-radius:99px;border:2px solid var(--line);font-weight:600;font-size:14px}
+.days .now{border-color:var(--red);background:var(--red);color:#fff}
+.days .done{border-color:var(--ink)}
+.event{background:var(--tag);color:var(--tagink);border-radius:16px;padding:clamp(20px,3vw,32px);box-shadow:0 10px 30px rgba(0,0,0,.12);animation:deal .35s ease-out}
+@keyframes deal{from{transform:translateY(16px) rotate(-1.5deg);opacity:0}}
+.event h3{font-size:clamp(26px,4vw,36px);font-weight:800;margin-bottom:8px}
+.event .ch{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.event button{border-color:var(--tagink);color:var(--tagink);background:transparent}
+.event button:first-child{background:var(--tagink);color:var(--tag)}
+.log{margin-top:22px;display:grid;gap:10px}
+.log article{border-left:4px solid var(--ink);padding:4px 0 4px 14px}
+.log article.bad{border-color:var(--red)}
+.log h4{margin:0 0 2px;font-size:16px}
+.log p{margin:0;font-size:15px;color:var(--mute)}
+@media(max-width:760px){.week .wrap{grid-template-columns:1fr}}
+</style>
+<section class="band week hide" id="week">
+  <div class="wrap">
+    <div>
+      <div class="days" id="days"></div>
+      <div id="card"></div>
+      <div class="log" id="log"></div>
+    </div>
+    <aside class="receipt" id="status" aria-live="polite"></aside>
+  </div>
+</section>
+
+<style>
+.end .wrap{max-width:900px}
+.end h2{font-size:clamp(32px,5vw,48px);font-weight:800;margin-bottom:10px}
+.grade{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}
+.grade div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.grade b{display:block;font-size:clamp(28px,5vw,40px);line-height:1}
+.grade small{display:block;margin-top:6px;color:var(--mute);font-size:13px}
+.lessons p{max-width:68ch}
+.facts{background:var(--card);border-radius:12px;padding:18px 20px;margin-top:20px}
+.facts ul{margin:8px 0 0;padding-left:20px}
+@media(max-width:600px){.grade{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band end hide" id="end">
+  <div class="wrap">
+    <h2 id="endTitle"></h2>
+    <p id="endSub" style="font-size:18px;margin:0"></p>
+    <div class="grade" id="grade"></div>
+    <div class="lessons" id="lessons"></div>
+    <div class="facts">
+      <strong>The real numbers</strong>
+      <ul>
+        <li>From October 2026, the maximum SNAP benefit for a family of four in the 48 states and DC is $1,023 a month. That's about $236 a week. The $236 mode uses that number.</li>
+        <li>In May 2026 the average SNAP household received about $345 a month, roughly $80 a week. The $80 mode uses that number. Most of those households are smaller than four people.</li>
+        <li>$35 a week for four is far below what any federal program assumes. It's a stress test, not a typical budget.</li>
+      </ul>
+      <p class="note" style="margin:10px 0 0">Source: USDA Food and Nutrition Service, <a href="https://www.fns.usda.gov/snap/allotment/cola" style="color:inherit">SNAP cost of living adjustments</a>. Grocery prices in the game are rough estimates.</p>
+    </div>
+    <p style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap"><button class="go" id="again">Play again</button><button id="tryMode">Try a bigger budget</button></p>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const ITEMS=[
+ {id:'rice',n:'White rice, 2 lb',p:2.49,s:20,c:20},
+ {id:'beans',n:'Dried pinto beans, 2 lb',p:2.79,s:24,c:60,pt:1},
+ {id:'lent',n:'Lentils, 1 lb',p:1.79,s:10,c:30,pt:1},
+ {id:'cbean',n:'Canned black beans ×4',p:3.96,s:14,c:5,pt:1},
+ {id:'pasta',n:'Spaghetti, 2 lb',p:2.58,s:16,c:15},
+ {id:'oats',n:'Rolled oats, 42 oz',p:4.29,s:30,c:10},
+ {id:'eggs',n:'Eggs, dozen',p:3.49,s:6,c:10,pt:1},
+ {id:'pb',n:'Peanut butter, 16 oz',p:2.99,s:14,c:0,pt:1},
+ {id:'bread',n:'White bread loaf',p:2.29,s:10,c:0,k:6},
+ {id:'milk',n:'Milk, gallon',p:3.89,s:8,c:0,pt:1,k:7},
+ {id:'chix',n:'Chicken thighs, 3 lb',p:7.47,s:12,c:40,pt:1,k:3},
+ {id:'beef',n:'Ground beef, 1 lb',p:5.49,s:4,c:20,pt:1,k:2},
+ {id:'tuna',n:'Canned tuna ×4',p:4.40,s:8,c:0,pt:1},
+ {id:'pot',n:'Potatoes, 5 lb',p:3.99,s:15,c:30,pr:1},
+ {id:'banana',n:'Bananas, about 6',p:1.59,s:6,c:0,pr:1,k:4},
+ {id:'apple',n:'Apples, 3 lb bag',p:4.49,s:9,c:0,pr:1,k:14},
+ {id:'carrot',n:'Carrots, 2 lb',p:1.79,s:8,c:0,pr:1,k:14},
+ {id:'broc',n:'Fresh broccoli',p:2.49,s:4,c:10,pr:1,k:4},
+ {id:'fveg',n:'Frozen mixed veg, 2 lb',p:2.99,s:8,c:10,pr:1},
+ {id:'ramen',n:'Instant ramen, 12 pack',p:4.49,s:12,c:10,x:1},
+ {id:'mac',n:'Boxed mac and cheese ×5',p:4.75,s:12,c:15,x:1},
+ {id:'cereal',n:'Store brand cereal',p:3.49,s:8,c:0,x:1},
+ {id:'burr',n:'Microwave burritos ×8',p:5.99,s:8,c:0,pt:1,x:1}
+];
+const BY=Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const NEED=[8,8,8,8,8,12,12],BURN=[45,45,45,45,45,150,150];
+const $=id=>document.getElementById(id), money=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2);
+let budget=35,cart={},S;
+
+const EVENTS=[
+ {t:'Double shift',x:'Your manager needs you until 9. Nobody is home to cook tonight.',c:[
+  ['Cereal and sandwiches',d=>{d.burn=0}],
+  ['Drive-thru for four, $14',d=>{d.burn=0;S.money-=14;d.need-=4;S.need+=4;S.proc+=4;S.eaten+=4;d.msg.push('Drive-thru covered dinner. $14 gone.')}]]},
+ {t:'The last burner dies',x:'It clicks and clicks. The super says maybe tomorrow.',c:[
+  ['Borrow the neighbor’s hot plate, bring her a plate of food',d=>{d.gift=2;d.msg.push('Hot plate borrowed. You gave 2 portions as thanks.')}],
+  ['Go without the stove today',d=>{d.burn=0}]]},
+ {t:'Cupcake day',x:'Note from school: it’s your kid’s turn to bring snacks for 24.',c:[
+  ['Buy store cupcakes, $7',d=>{S.money-=7;d.msg.push('Cupcakes bought. $7 out of food money.')}],
+  ['Send nothing',d=>{S.shame++;d.msg.push('Your kid sat through snack time empty handed.')}]]},
+ {t:'Mrs. Alvarez made soup',x:'Your neighbor made too much sancocho and knocks on the door with a pot.',c:[
+  ['Accept, gratefully',d=>{add('soup',6);d.msg.push('6 portions of soup. Community is food literacy too.')}]]},
+ {t:'Food pantry, Wednesday 10 to noon',x:'The church pantry is open, but only during your shift.',c:[
+  ['Go. Lose $15 of wages.',d=>{S.money-=15;add('pantry',12);d.msg.push('Lost $15 of pay. Got 12 portions of canned goods and pasta.')}],
+  ['Skip it',()=>{}]]},
+ {t:'Power cut overnight',x:'Everything in the fridge sat warm for eight hours.',c:[
+  ['Toss the fridge food',d=>{spoilAll(d)}],
+  ['Risk it',d=>{d.burn=0;d.need+=2;d.msg.push('One adult got sick. No cooking, and extra hunger.')}]]},
+ {t:'Late fee',x:'The phone bill bounced. The $10 fee comes out of the food money.',c:[
+  ['Pay it',d=>{S.money-=10}]]},
+ {t:'Picky night',x:'Your youngest won’t touch anything green or orange tonight.',c:[
+  ['Serve it anyway',d=>{d.picky=1}]]},
+ {t:'School paperwork glitch',x:'The meal account got flagged. Kids need breakfast and lunch from home today.',wk:1,c:[
+  ['Pack it',d=>{d.need+=4}]]},
+ {t:'Mice in the cabinet',x:'Something chewed into the bags overnight.',c:[
+  ['Toss what’s chewed',d=>{let lost=0;for(const k of ['rice','oats','bread','pasta','cereal'])if(S.pan[k]){const h=Math.ceil(S.pan[k].s/2);S.pan[k].s-=h;lost+=h;S.wasted+=h*BY[k].p/BY[k].s}d.msg.push(lost?`Lost ${lost} portions of dry goods.`:'Nothing worth chewing. Small mercy.')}]]},
+ {t:'Out of milk',x:'The supermarket is two buses away. The bodega has a gallon for $5.49.',c:[
+  ['Buy it at the bodega',d=>{S.money-=5.49;add('milk',8,7);d.msg.push('Paid the bodega markup.')}],
+  ['Skip it',()=>{}]]},
+ {t:'Snow day',x:'School is closed. The kids are home all day and hungry.',wk:1,c:[
+  ['Feed them',d=>{d.need+=4}]]}
+];
+ITEMS.push({id:'soup',n:'Neighbor’s soup',p:0,s:0,c:5,pr:1,pt:1,hidden:1},{id:'pantry',n:'Pantry canned goods',p:0,s:0,c:5,hidden:1});
+BY.soup=ITEMS.at(-2);BY.pantry=ITEMS.at(-1);
+
+function add(id,s,k){const i=BY[id];if(!S.pan[id])S.pan[id]={s:0,exp:99};S.pan[id].s+=s;if(k)S.pan[id].exp=S.day+k-1}
+function spoilAll(d){let n=0;for(const[k,v]of Object.entries(S.pan))if(BY[k].k&&v.s>0){S.wasted+=v.s*BY[k].p/BY[k].s;n+=v.s;v.s=0}d.msg.push(n?`Tossed ${n} portions of fridge food.`:'Nothing in the fridge to lose.')}
+
+function tags(i){return [i.c?`${i.c} min`:'no cook',i.pr?'<span class="pr">produce</span>':'',i.pt?'<span class="pt">protein</span>':'',i.x?'<span class="x">processed</span>':'',i.k?`<span class="sp">spoils in ${i.k}d</span>`:''].map(t=>t&&!t.startsWith('<')?`<span>${t}</span>`:t).join('')}
+function drawShelf(){$('shelf').innerHTML=ITEMS.filter(i=>!i.hidden).map(i=>`<div class="item"><h3>${i.n}</h3><div class="price mono">$${i.p.toFixed(2)} <span class="note">· ${i.s} portions</span></div><div class="tags">${tags(i)}</div><div class="qty"><button data-m="${i.id}" aria-label="Remove ${i.n}">−</button><b id="q-${i.id}">${cart[i.id]||0}</b><button data-p="${i.id}" aria-label="Add ${i.n}">+</button></div></div>`).join('')}
+function spent(){return ITEMS.reduce((t,i)=>t+(cart[i.id]||0)*i.p,0)}
+function drawRcpt(){
+ const sp=spent(),left=budget-sp,por=ITEMS.reduce((t,i)=>t+(cart[i.id]||0)*i.s,0),min=ITEMS.reduce((t,i)=>t+(cart[i.id]||0)*i.s*i.c/4,0),avail=BURN.reduce((a,b)=>a+b);
+ const lines=ITEMS.filter(i=>cart[i.id]).map(i=>`<div class="rl"><span>${cart[i.id]}× ${i.n}</span><span>$${(cart[i.id]*i.p).toFixed(2)}</span></div>`).join('')||'<p class="note" style="text-align:center">Cart is empty. Start with the cheap staples, or don’t.</p>';
+ $('rcpt').innerHTML=`<h2>FAMILY MART</h2>${lines}<div class="rule"></div>
+ <div class="rl"><span>Budget</span><span>${money(budget)}</span></div><div class="rl"><span>Spent</span><span>${money(sp)}</span></div>
+ <div class="rl big ${left<0?'neg':''}"><span>Left</span><span>${money(left)}</span></div><div class="rule"></div>
+ <div class="rl"><span>Portions</span><span>${por} / 64</span></div><div class="meter"><i style="width:${Math.min(100,por/64*100)}%"></i></div>
+ <div class="rl"><span>Burner time</span><span>${Math.round(min)} / ${avail} min</span></div><div class="meter"><i style="width:${Math.min(100,min/avail*100)}%;background:${min>avail?'var(--red)':'var(--ink)'}"></i></div>
+ <p class="note">Leftover cash stays in your pocket for whatever the week throws at you.</p>
+ <button class="go" id="start" style="width:100%" ${left<0?'disabled':''}>${left<0?'Over budget':'Start the week'}</button>`;
+}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.p){cart[t.dataset.p]=(cart[t.dataset.p]||0)+1;$('q-'+t.dataset.p).textContent=cart[t.dataset.p];drawRcpt()}
+ else if(t.dataset.m){cart[t.dataset.m]=Math.max(0,(cart[t.dataset.m]||0)-1);$('q-'+t.dataset.m).textContent=cart[t.dataset.m];drawRcpt()}
+ else if(t.dataset.b){setBudget(+t.dataset.b)}
+ else if(t.id==='start')startWeek();
+ else if(t.dataset.c!=null)choose(+t.dataset.c);
+ else if(t.id==='again')reset();
+ else if(t.id==='tryMode'){setBudget(budget<80?80:236);reset()}
+});
+function setBudget(b){budget=b;$('hBudget').textContent='$'+b;document.querySelectorAll('[data-b]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.b===b));drawRcpt()}
+
+function startWeek(){
+ S={day:0,money:budget-spent(),pan:{},eaten:0,need:0,missed:0,prod:0,prot:0,proc:0,scratch:0,wasted:0,shame:0,deck:[]};
+ for(const i of ITEMS)if(cart[i.id])add(i.id,cart[i.id]*i.s,i.k);
+ const pool=EVENTS.slice().sort(()=>Math.random()-.5);
+ for(let d=0;d<7;d++){const j=pool.findIndex(e=>!e.wk||d<5);S.deck.push(pool.splice(j,1)[0])}
+ $('shop').classList.add('hide');$('end').classList.add('hide');$('week').classList.remove('hide');$('log').innerHTML='';
+ showDay();scrollTo({top:$('week').offsetTop-8,behavior:'smooth'});
+}
+function showDay(){
+ $('svgDay').textContent=DAYS[S.day].toUpperCase()+' · '+BURN[S.day]+' MIN';
+ $('days').innerHTML=DAYS.map((d,i)=>`<span class="${i<S.day?'done':i===S.day?'now':''}">${d}</span>`).join('');
+ const e=S.deck[S.day];
+ $('card').innerHTML=`<div class="event"><p class="mono" style="margin:0 0 6px">${DAYS[S.day]} · ${NEED[S.day]} portions needed · ${BURN[S.day]} burner min</p><h3>${e.t}</h3><p style="margin:0;font-size:18px">${e.x}</p><div class="ch">${e.c.map((c,i)=>`<button data-c="${i}">${c[0]}</button>`).join('')}</div></div>`;
+ drawStatus();
+}
+function choose(ci){
+ const d={need:NEED[S.day],burn:BURN[S.day],msg:[],gift:0,picky:0};
+ S.deck[S.day].c[ci][1](d);
+ cook(d);
+ S.day++;
+ if(S.day<7)showDay();else finish();
+}
+function cook(d){
+ const order=Object.keys(S.pan).filter(k=>S.pan[k].s>0).sort((a,b)=>(S.pan[a].exp-S.pan[b].exp)||((BY[b].c>0)-(BY[a].c>0))||(((BY[b].pr||0)+(BY[b].pt||0))-((BY[a].pr||0)+(BY[a].pt||0)))||((BY[a].x||0)-(BY[b].x||0)));
+ if(d.gift){for(const k of order){const t=Math.min(d.gift,S.pan[k].s);S.pan[k].s-=t;d.gift-=t;if(!d.gift)break}}
+ let need=Math.max(0,d.need),burn=d.burn,used=[],prog=true;S.need+=Math.max(0,d.need);
+ while(need>0&&prog){prog=false;for(const k of order){const i=BY[k],v=S.pan[k];if(!v.s||!need)continue;
+  let n=Math.min(4,v.s,need);if(i.c){n=Math.min(n,Math.floor(burn/(i.c/4)));burn-=n*i.c/4}
+  if(n<=0)continue;v.s-=n;need-=n;prog=true;S.eaten+=n;used.push(`${n} ${i.n.split(',')[0].toLowerCase()}`);
+  const waste=d.picky&&i.pr?Math.ceil(n/2):0;if(i.pr)S.prod+=n-waste;if(waste){S.wasted+=waste*i.p/(i.s||1);d.msg.push(`${waste} portions of ${i.n.split(',')[0].toLowerCase()} went in the trash.`)}
+  if(i.pt)S.prot+=n;if(i.x)S.proc+=n;if(i.c&&!i.x)S.scratch+=n}}
+ S.missed+=need;
+ let rot=0;for(const[k,v]of Object.entries(S.pan))if(v.exp<=S.day&&v.s>0){S.wasted+=v.s*BY[k].p/(BY[k].s||1);rot+=v.s;d.msg.push(`${v.s} portions of ${BY[k].n.split(',')[0].toLowerCase()} spoiled.`);v.s=0}
+ const stuck=Object.keys(S.pan).some(k=>S.pan[k].s>0&&BY[k].c>0)&&burn<5&&need>0;
+ const el=document.createElement('article');if(need>0)el.className='bad';
+ el.innerHTML=`<h4>${DAYS[S.day]}: ${need>0?`${need} portions short`:'everyone ate'}</h4><p>${used.length?'Ate '+used.join(', ')+'.':'Nothing to eat.'} ${d.msg.join(' ')} ${stuck?'Food in the cabinet, but no burner time left to cook it.':''}</p>`;
+ $('log').prepend(el);
+}
+function drawStatus(){
+ const left=Object.entries(S.pan).filter(([k,v])=>v.s>0).map(([k,v])=>`<div class="rl"><span>${BY[k].n}</span><span>${v.s}</span></div>`).join('')||'<p class="note">The cabinet is empty.</p>';
+ $('status').innerHTML=`<h2>THIS WEEK</h2><div class="rl big ${S.money<0?'neg':''}"><span>Cash</span><span>${money(S.money)}</span></div>
+ <div class="rl"><span>Portions eaten</span><span>${S.eaten}</span></div><div class="rl ${S.missed?'neg':''}"><span>Portions missed</span><span>${S.missed}</span></div>
+ <div class="rl"><span>Produce</span><span>${S.prod}</span></div><div class="rl"><span>Wasted</span><span>${money(S.wasted)}</span></div><div class="rule"></div><strong>Cabinet</strong>${left}`;
+}
+function finish(){
+ drawStatus();$('card').innerHTML='';$('svgDay').textContent='WEEK OVER';
+ const eat=Math.round(100*S.eaten/Math.max(1,S.need)),
+  sel=Math.round(Math.min(100,Math.min(1,S.prod/(S.need*.33))*60+Math.min(1,S.prot/(S.need*.4))*40)),
+  prep=Math.round(100*S.scratch/Math.max(1,S.eaten)),
+  plan=Math.max(0,Math.round(100-S.wasted/budget*300-(S.money<0?40:0)-S.shame*10));
+ const avg=(eat+sel+prep+plan)/4;
+ $('endTitle').textContent=avg>=75?'You made it. Barely.':avg>=50?'Everyone survived. Nobody thrived.':'The week won.';
+ $('endSub').textContent=`${S.missed} meal portions missed out of ${S.need}. ${S.prod} produce portions for four people over seven days. ${money(S.wasted)} of food thrown away. ${S.money<0?'You finished '+money(S.money)+' in the hole.':'Cash left: '+money(S.money)+'.'}`;
+ const g=[['Eat',eat,'portions eaten vs needed'],['Select',sel,'produce and protein in the mix'],['Prepare',prep,'portions cooked from scratch'],['Plan & manage',plan,'waste, debt and the cupcakes']];
+ $('grade').innerHTML=g.map(x=>`<div><b>${Math.min(100,x[1])}</b>${x[0]}<small>${x[2]}</small></div>`).join('');
+ const L=[];
+ if(S.missed>0)L.push(`<p><strong>Hunger came from the budget, not the brain.</strong> You knew what to buy. The money ran out first. That’s the knowledge vs. access problem in one number.</p>`);
+ if(cart.beans||cart.lent)L.push(`<p><strong>The cheapest protein costs time.</strong> Dried beans and lentils are the best value per dollar in the store. They also want an hour on a burner you get 45 minutes of after work.</p>`);
+ if(S.proc>S.eaten*.3)L.push(`<p><strong>Processed food did its job.</strong> No cooking, no spoiling, kids eat it. It’s not ignorance when the boxed stuff is the only thing that fits the day.</p>`);
+ if(S.wasted>1)L.push(`<p><strong>Fresh food is a gamble.</strong> Produce and meat spoil, and one bad night means money in the trash. Poor families pay a risk premium on fresh food.</p>`);
+ L.push(`<p><strong>Vidgen and Gallegos would score your skills.</strong> The four tiles above are their domains: plan and manage, select, prepare, eat. Brian Street would ask who wrote the rubric. You probably did everything “right” and still lost points to a burner, a bus route and a bounced phone bill.</p>`);
+ L.push(`<p><strong>Jamie Oliver’s pitch was education.</strong> Teaching is part of it. This week was mostly about cash, time and equipment, which no TED talk hands out.</p>`);
+ $('lessons').innerHTML=L.join('');
+ $('tryMode').classList.toggle('hide',budget>=236);
+ $('end').classList.remove('hide');scrollTo({top:$('end').offsetTop-8,behavior:'smooth'});
+}
+function reset(){cart={};drawShelf();drawRcpt();$('week').classList.add('hide');$('end').classList.add('hide');$('shop').classList.remove('hide');$('svgDay').textContent='SHOPPING DAY';scrollTo({top:0,behavior:'smooth'})}
+drawShelf();drawRcpt();
+}
+</script>
+</body>
+</html>
